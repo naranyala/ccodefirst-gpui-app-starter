@@ -1,0 +1,12 @@
+[package]
+name = "ccodefirst-gpui-app-starter"
+version = "0.1.0"
+edition = "2024"
+build = "build.rs"
+
+[dependencies]
+gpui = "0.3.0"
+gpui_platform = "0.3.0"
+
+[build-dependencies]
+cc = "1.2"
