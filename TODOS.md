@@ -2,6 +2,15 @@
 
 This roadmap describes the intended evolution from the current C-first desktop prototype into a practical native development environment. Items are grouped by dependency and intended implementation order.
 
+## 0. Shared utility modules
+
+- [x] Export separate, testable Rust modules for fuzzy matching, project files, child processes, diagnostics, settings, and reusable GPUI styling.
+- [x] Provide a poll-based subprocess runner that captures stdout/stderr and supports termination without blocking the UI thread.
+- [x] Define a shared diagnostic type and parse GCC/Clang file, line, column, severity, and message fields.
+- [x] Add validated TOML app settings with default values, recent-project ordering, and persistent load/save.
+- [ ] Connect process output and parsed diagnostics to the workbench's build and problems panels.
+- [ ] Connect settings persistence to project opening, editor preferences, and tool configuration.
+
 ## 1. Make the workbench project-aware
 
 - [x] Accept an optional project directory as the first command-line argument; default to the starter project and show project-open errors in the workbench.
@@ -25,7 +34,8 @@ This roadmap describes the intended evolution from the current C-first desktop p
 - [ ] Support common build inputs, starting with a documented native C target format and `compile_commands.json` import.
 - [ ] Make the Build control launch a real build asynchronously without blocking the GPUI event loop.
 - [ ] Stream actual compiler output to the output panel; display the command, elapsed time, exit status, and explicit success/failure states.
-- [ ] Parse Clang/GCC diagnostics, including file, line, column, severity, and message; navigate to the reported source location.
+- [x] Parse GCC/Clang diagnostics into a shared file, line, column, severity, and message model.
+- [ ] Display parsed diagnostics and navigate to the reported source location.
 - [ ] Support build cancellation and distinguish missing tools, invalid configuration, spawn failures, and compiler failures.
 - [ ] Add a separate test action for configured native test targets.
 
@@ -54,7 +64,8 @@ This roadmap describes the intended evolution from the current C-first desktop p
 - [ ] Add keyboard accessibility, focus behavior, and layouts that adapt to smaller windows.
 - [x] Add unit tests for C-source discovery/filtering and the Rust-to-C FFI call.
 - [x] Add unit tests for fuzzy matching, case folding, ordering, and match ranking.
-- [ ] Add tests for file operations, build configuration, process handling, and diagnostics parsing.
+- [x] Add unit tests for child-process output/status, diagnostic parsing, and settings persistence/validation.
+- [ ] Add tests for file operations and build configuration.
 - [ ] Add CI checks for formatting, tests, and supported operating systems; document platform-specific GPUI and C compiler prerequisites.
 - [ ] Add packaging and release instructions for supported desktop platforms.
 

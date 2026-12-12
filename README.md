@@ -15,7 +15,10 @@ CForge is a Rust desktop application starter built with [GPUI](https://github.co
 - Native C header and implementation under `native/`.
 - `build.rs` compiles the C source into a static library using the [`cc`](https://crates.io/crates/cc) crate.
 - Rust calls `cforge_add` across an `extern "C"` boundary.
-- `cargo test` checks that the linked native function returns the expected result.
+- Public Rust utility modules for fuzzy matching, project files, subprocess output, compiler diagnostics, settings, and reusable GPUI styling.
+- `cargo test` covers utility behavior and the linked native function.
+
+The process runner, diagnostics parser, settings store, and UI helpers are available as standalone building blocks; real project builds and editor settings are not wired into the visible workbench yet.
 
 ## Requirements
 
@@ -51,7 +54,13 @@ build.rs              Compiles the native C library
 native/include/       Public C headers
 native/src/           C implementation
 src/main.rs           GPUI window, workbench UI, and Rust FFI call
+src/lib.rs            Public utility module exports
+src/fuzzy.rs          Case-insensitive fuzzy matching and ranking
 src/project.rs        C-source discovery and safe project file reads
+src/process.rs        Polled child-process output and termination
+src/diagnostics.rs    GCC/Clang diagnostic parsing
+src/settings.rs       Versioned TOML settings and persistence
+src/ui.rs             Reusable GPUI section headings and status badges
 TODOS.md              Prioritized feature roadmap
 ```
 

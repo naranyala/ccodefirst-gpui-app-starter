@@ -1,14 +1,10 @@
-use fuzzy::score as fuzzy_score;
+use ccodefirst_gpui_app_starter::{fuzzy::score as fuzzy_score, project::Project, ui};
 use gpui::{
     App, Bounds, Context, CursorStyle, Div, FocusHandle, KeyDownEvent, Window, WindowBounds,
     WindowOptions, div, prelude::*, px, rgb, size,
 };
 use gpui_platform::application;
-use project::Project;
 use std::path::{Path, PathBuf};
-
-mod fuzzy;
-mod project;
 
 struct Workbench {
     c_result: i32,
@@ -532,26 +528,8 @@ impl Render for Workbench {
                             .flex()
                             .items_center()
                             .gap_2()
-                            .child(
-                                div()
-                                    .rounded_sm()
-                                    .bg(rgb(0x202838))
-                                    .px(px(10.0))
-                                    .py(px(6.0))
-                                    .text_color(rgb(0xa9b8d0))
-                                    .text_xs()
-                                    .child("C / native core"),
-                            )
-                            .child(
-                                div()
-                                    .rounded_sm()
-                                    .bg(rgb(0x9ece6a))
-                                    .px(px(12.0))
-                                    .py(px(6.0))
-                                    .text_color(rgb(0x10141d))
-                                    .text_xs()
-                                    .child("Build planned"),
-                            ),
+                            .child(ui::status_badge("C / native core", 0xa9b8d0, 0x202838))
+                            .child(ui::status_badge("Build planned", 0x10141d, 0x9ece6a)),
                     ),
             )
             .child(if self.show_welcome {
@@ -586,17 +564,7 @@ impl Render for Workbench {
                                     .child(format!("▾  {project_name}")),
                             )
                             .children(file_rows)
-                            .child(
-                                div()
-                                    .mt(px(18.0))
-                                    .px(px(16.0))
-                                    .py(px(12.0))
-                                    .border_t_1()
-                                    .border_color(rgb(0x252c3a))
-                                    .text_color(rgb(0x68758f))
-                                    .text_xs()
-                                    .child("NATIVE TOOLCHAIN"),
-                            )
+                            .child(ui::section_heading("NATIVE TOOLCHAIN"))
                             .child(
                                 div()
                                     .px(px(16.0))
@@ -705,14 +673,7 @@ impl Render for Workbench {
                             .border_l_1()
                             .border_color(rgb(0x252c3a))
                             .bg(rgb(0x131823))
-                            .child(
-                                div()
-                                    .px(px(16.0))
-                                    .py(px(16.0))
-                                    .text_color(rgb(0x68758f))
-                                    .text_xs()
-                                    .child("C SYMBOLS"),
-                            )
+                            .child(ui::section_heading("C SYMBOLS"))
                             .child(
                                 div()
                                     .px(px(16.0))
@@ -729,17 +690,7 @@ impl Render for Workbench {
                                     .text_xs()
                                     .child("core.c : 3"),
                             )
-                            .child(
-                                div()
-                                    .mt(px(20.0))
-                                    .px(px(16.0))
-                                    .py(px(12.0))
-                                    .border_t_1()
-                                    .border_color(rgb(0x252c3a))
-                                    .text_color(rgb(0x68758f))
-                                    .text_xs()
-                                    .child("C / RUST BRIDGE"),
-                            )
+                            .child(ui::section_heading("C / RUST BRIDGE"))
                             .child(
                                 div()
                                     .px(px(16.0))
