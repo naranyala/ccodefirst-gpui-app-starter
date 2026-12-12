@@ -2,11 +2,14 @@
 
 CForge is a Rust desktop application starter built with [GPUI](https://github.com/zed-industries/zed/tree/main/crates/gpui), designed to put native C development first. It combines a GPUI workbench shell with a small C library compiled at build time and called from Rust through the C ABI.
 
-> **Project status:** early starter. The current workbench is a static UI prototype, not yet a project-aware editor. Its explorer, tabs, Build control, symbols panel, and build output are illustrative; only the sample C compilation and Rust-to-C function call are real. See [`TODOS.md`](TODOS.md) for the implementation roadmap.
+> **Project status:** early starter. The workbench can discover and display real C/C++ source and header files, but its tabs are read-only. The Build control, symbols panel, and build output are still illustrative. See [`TODOS.md`](TODOS.md) for the implementation roadmap.
 
 ## What works today
 
 - GPUI desktop window with a C-oriented workbench layout.
+- Recursive C/C++ source and header discovery, with generated directories excluded.
+- Selectable read-only tabs that load source from the active project.
+- Optional project-directory argument; project-open and file-read errors are shown in the workbench.
 - Native C header and implementation under `native/`.
 - `build.rs` compiles the C source into a static library using the [`cc`](https://crates.io/crates/cc) crate.
 - Rust calls `cforge_add` across an `extern "C"` boundary.
@@ -24,6 +27,14 @@ CForge is a Rust desktop application starter built with [GPUI](https://github.co
 cargo run
 ```
 
+Open another project by passing its directory:
+
+```sh
+cargo run -- /path/to/c-project
+```
+
+The app scans the selected directory recursively for `.c`, `.h`, `.cc`, `.hh`, `.cpp`, and `.hpp` files. `.git`, `build`, `node_modules`, and `target` directories are excluded. The default project is the starter repository containing the app.
+
 Run the integration test and formatting check:
 
 ```sh
@@ -38,6 +49,7 @@ build.rs              Compiles the native C library
 native/include/       Public C headers
 native/src/           C implementation
 src/main.rs           GPUI window, workbench UI, and Rust FFI call
+src/project.rs        C-source discovery and safe project file reads
 TODOS.md              Prioritized feature roadmap
 ```
 
@@ -50,7 +62,7 @@ The sample C API is declared in `native/include/core.h` and implemented in `nati
 3. Keep C declarations and Rust `extern "C"` declarations in sync, using ABI-compatible types.
 4. Add focused tests for C behavior and the Rust-to-C boundary.
 
-The C library is compiled as part of the Rust build; the current UI does not yet invoke a separate project build or let users choose compiler flags. Those capabilities are planned in [`TODOS.md`](TODOS.md).
+The C library is compiled as part of the Rust build; the current UI does not yet edit files, invoke a separate project build, or let users choose compiler flags. Those capabilities are planned in [`TODOS.md`](TODOS.md).
 
 ## Design direction
 

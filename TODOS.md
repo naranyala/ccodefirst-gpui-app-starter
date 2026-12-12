@@ -4,47 +4,52 @@ This roadmap describes the intended evolution from the current static workbench 
 
 ## 1. Make the workbench project-aware
 
-- [ ] Add a project-open flow that selects a C project directory and reports filesystem errors.
-- [ ] Replace the hard-coded explorer entries with a filesystem-backed tree, including expand/collapse and C/header-focused filtering.
-- [ ] Replace `include_str!` source display with file-backed editor tabs.
+- [x] Accept an optional project directory as the first command-line argument; default to the starter project and show project-open errors in the workbench.
+- [ ] Add an in-app directory picker and a recent-projects list.
+- [x] Discover C/C++ source and header files recursively, skip common generated directories, and show project-relative paths.
+- [ ] Render discovered paths as an expandable directory tree with C/header-focused filtering.
+- [x] Replace `include_str!` source display with file-backed, selectable read-only tabs.
+- [ ] Close tabs, handle duplicate basenames clearly, and preserve the active tab when the file list changes.
 - [ ] Support selecting, editing, creating, and saving C source and header files.
 - [ ] Track dirty buffers and confirm before closing a tab or project with unsaved changes.
 - [ ] Add C syntax highlighting and preserve whitespace, indentation, and line numbers.
-- [ ] Add keyboard navigation and a command palette for common project and editor actions.
+- [ ] Add keyboard navigation, focus handling, and a command palette for common project and editor actions.
 
 ## 2. Add real native build workflows
 
-- [ ] Define a project/build configuration model for compiler, target, include paths, defines, C standard, and build profiles.
-- [ ] Support common C build inputs, starting with a documented simple project format and `compile_commands.json` import.
+- [ ] Define a versioned project/build configuration model for compiler, target, include paths, defines, C standard, and named build profiles.
+- [ ] Support common build inputs, starting with a documented native C target format and `compile_commands.json` import.
 - [ ] Make the Build control launch a real build asynchronously without blocking the GPUI event loop.
-- [ ] Stream actual compiler output to the output panel; show command, exit status, duration, and clear success/failure states.
-- [ ] Parse compiler diagnostics and let users navigate from an error or warning to its file and line.
-- [ ] Support cancellation and distinguish missing tools, configuration errors, and compiler failures.
+- [ ] Stream actual compiler output to the output panel; display the command, elapsed time, exit status, and explicit success/failure states.
+- [ ] Parse Clang/GCC diagnostics, including file, line, column, severity, and message; navigate to the reported source location.
+- [ ] Support build cancellation and distinguish missing tools, invalid configuration, spawn failures, and compiler failures.
 - [ ] Add a separate test action for configured native test targets.
 
 ## 3. Integrate C language tools
 
-- [ ] Integrate `clangd` using the active project's compilation configuration.
-- [ ] Show diagnostics, completion, hover information, go-to-definition, references, and document symbols.
-- [ ] Replace the sample symbols panel with symbols from the active C project.
+- [ ] Manage the `clangd` process lifecycle per project and initialize it from the active compilation configuration.
+- [ ] Implement the LSP transport and document synchronization needed for diagnostics, completion, hover, definition, references, and symbols.
+- [ ] Replace the sample symbols panel with indexed symbols from the active C project.
+- [ ] Show actionable states for an unavailable server, initialization failure, and stale compilation data.
 - [ ] Detect unavailable language tools and provide actionable setup guidance.
-- [ ] Add optional `clang-format` formatting and `clang-tidy` analysis actions.
+- [ ] Add optional `clang-format` formatting and `clang-tidy` analysis actions, with project-level configuration.
 
 ## 4. Add native debugging
 
-- [ ] Define launch configurations for the project's native executable and arguments.
-- [ ] Integrate a debugger backend such as LLDB or GDB, with explicit availability checks.
-- [ ] Add start, pause, continue, step, and stop controls.
-- [ ] Display breakpoints, call stack, local variables, and debugger output.
+- [ ] Define validated launch configurations for the project's native executable, arguments, environment, and working directory.
+- [ ] Choose and integrate a debugger protocol/backend such as LLDB DAP or GDB/MI, with explicit availability checks.
+- [ ] Add start, pause, continue, step-over, step-into, step-out, and stop controls.
+- [ ] Add source breakpoints and display call stack, local variables, watches, and debugger output.
 - [ ] Map debugger stops to the active source file and line.
 
 ## 5. Harden the app for daily use
 
-- [ ] Move the monolithic workbench rendering code into focused GPUI views and reusable components.
-- [ ] Add persistent user preferences for workspace layout, editor settings, and recent projects.
-- [ ] Add clear loading, empty, error, and recovery states for project, build, and tool operations.
-- [ ] Add keyboard accessibility, focus behavior, and scalable layouts for different window sizes.
-- [ ] Add automated tests for project discovery, file operations, build configuration, diagnostics parsing, and FFI behavior.
+- [ ] Split project state, file navigation, editor tabs, build output, and symbol views into focused GPUI components.
+- [ ] Add persistent user preferences for workspace layout, editor settings, tool paths, and recent projects.
+- [ ] Add clear loading, empty, error, and recovery states for project, file, build, and language-tool operations.
+- [ ] Add keyboard accessibility, focus behavior, and layouts that adapt to smaller windows.
+- [x] Add unit tests for C-source discovery/filtering and the Rust-to-C FFI call.
+- [ ] Add tests for file operations, build configuration, process handling, and diagnostics parsing.
 - [ ] Add CI checks for formatting, tests, and supported operating systems; document platform-specific GPUI and C compiler prerequisites.
 - [ ] Add packaging and release instructions for supported desktop platforms.
 
