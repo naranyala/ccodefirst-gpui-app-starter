@@ -1,10 +1,13 @@
+use fuzzy::score as fuzzy_score;
 use gpui::{
-    App, Bounds, Context, Window, WindowBounds, WindowOptions, div, prelude::*, px, rgb, size,
+    App, Bounds, Context, CursorStyle, Div, FocusHandle, KeyDownEvent, Window, WindowBounds,
+    WindowOptions, div, prelude::*, px, rgb, size,
 };
 use gpui_platform::application;
 use project::Project;
 use std::path::{Path, PathBuf};
 
+mod fuzzy;
 mod project;
 
 struct Workbench {
@@ -15,10 +18,13 @@ struct Workbench {
     active_file: Option<PathBuf>,
     source: String,
     project_error: Option<String>,
+    show_welcome: bool,
+    search_query: String,
+    search_focus: FocusHandle,
 }
 
 impl Workbench {
-    fn new(project_root: PathBuf, c_result: i32) -> Self {
+    fn new(project_root: PathBuf, c_result: i32, cx: &mut Context<Self>) -> Self {
         let (project, project_error) = match Project::open(&project_root) {
             Ok(project) => (Some(project), None),
             Err(error) => (
@@ -29,10 +35,7 @@ impl Workbench {
                 )),
             ),
         };
-        let first_file = project
-            .as_ref()
-            .and_then(|project| project.source_files().first().cloned());
-        let mut workbench = Self {
+        Self {
             c_result,
             project,
             project_root,
@@ -40,13 +43,10 @@ impl Workbench {
             active_file: None,
             source: String::new(),
             project_error,
-        };
-
-        if let Some(first_file) = first_file {
-            workbench.open_file(&first_file);
+            show_welcome: true,
+            search_query: String::new(),
+            search_focus: cx.focus_handle(),
         }
-
-        workbench
     }
 
     fn open_file(&mut self, relative_path: &Path) {
@@ -54,6 +54,7 @@ impl Workbench {
             return;
         };
 
+        self.show_welcome = false;
         if !self.open_tabs.iter().any(|path| path == relative_path) {
             self.open_tabs.push(relative_path.to_path_buf());
         }
@@ -73,10 +74,277 @@ impl Workbench {
             }
         }
     }
+
+    fn filtered_files(&self) -> Vec<(PathBuf, i32)> {
+        let query = self.search_query.trim();
+        let mut files = self
+            .project
+            .as_ref()
+            .into_iter()
+            .flat_map(|project| project.source_files())
+            .filter_map(|path| {
+                let score = fuzzy_score(query, &path.display().to_string())?;
+                Some((path.clone(), score))
+            })
+            .collect::<Vec<_>>();
+
+        files.sort_by(|(left_path, left_score), (right_path, right_score)| {
+            right_score
+                .cmp(left_score)
+                .then_with(|| left_path.cmp(right_path))
+        });
+        files
+    }
+
+    fn render_welcome(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        project_name: &str,
+    ) -> Div {
+        let matches = self.filtered_files();
+        let result_count = matches.len();
+        let total_count = self
+            .project
+            .as_ref()
+            .map(|project| project.source_files().len())
+            .unwrap_or_default();
+        let query = self.search_query.clone();
+        let empty_message = if self.project_error.is_some() {
+            self.project_error
+                .clone()
+                .unwrap_or_else(|| "Project unavailable".to_owned())
+        } else if query.is_empty() {
+            "No C or C++ source files found in this project.".to_owned()
+        } else {
+            format!("No files match \"{query}\".")
+        };
+        let result_rows = if matches.is_empty() {
+            vec![
+                div()
+                    .id("welcome-empty-list")
+                    .rounded_md()
+                    .border_1()
+                    .border_color(rgb(0x252c3a))
+                    .bg(rgb(0x131823))
+                    .p(px(18.0))
+                    .text_color(rgb(0x8993a7))
+                    .text_sm()
+                    .child(empty_message),
+            ]
+        } else {
+            matches
+                .into_iter()
+                .map(|(path, _score)| {
+                    let path_for_click = path.clone();
+                    let element_id = format!("welcome-result-{}", path.display());
+                    let display_path = path.display().to_string();
+                    let file_kind = path
+                        .extension()
+                        .and_then(|extension| extension.to_str())
+                        .unwrap_or("C")
+                        .to_ascii_uppercase();
+                    div()
+                        .id(element_id)
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .rounded_md()
+                        .border_1()
+                        .border_color(rgb(0x252c3a))
+                        .bg(rgb(0x131823))
+                        .hover(|style| style.bg(rgb(0x1b2230)))
+                        .cursor_pointer()
+                        .p(px(14.0))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.open_file(&path_for_click);
+                            cx.notify();
+                        }))
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap_3()
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .justify_center()
+                                        .size(px(34.0))
+                                        .rounded_sm()
+                                        .bg(rgb(0x202838))
+                                        .text_color(rgb(0x9ece6a))
+                                        .text_xs()
+                                        .child(file_kind),
+                                )
+                                .child(
+                                    div()
+                                        .flex()
+                                        .flex_col()
+                                        .gap_1()
+                                        .child(
+                                            div()
+                                                .text_color(rgb(0xc8d3f5))
+                                                .text_sm()
+                                                .child(display_path),
+                                        )
+                                        .child(
+                                            div()
+                                                .text_color(rgb(0x68758f))
+                                                .text_xs()
+                                                .child("C source / header"),
+                                        ),
+                                ),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap_2()
+                                .text_color(rgb(0x68758f))
+                                .text_xs()
+                                .child("Open"),
+                        )
+                })
+                .collect()
+        };
+        let focused = self.search_focus.is_focused(window);
+        let search_display = if self.search_query.is_empty() {
+            "Fuzzy search C files by name or path...".to_owned()
+        } else {
+            self.search_query.clone()
+        };
+        let search_color = if self.search_query.is_empty() {
+            0x68758f
+        } else {
+            0xc8d3f5
+        };
+
+        div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .size_full()
+            .bg(rgb(0x10141d))
+            .p(px(48.0))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap_5()
+                    .w(px(760.0))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap_2()
+                            .child(
+                                div()
+                                    .text_color(rgb(0xc8d3f5))
+                                    .text_size(px(28.0))
+                                    .child("Welcome to CForge"),
+                            )
+                            .child(div().text_color(rgb(0x8993a7)).text_sm().child(format!(
+                                "Find a C source or header in {project_name} to get started."
+                            ))),
+                    )
+                    .child(
+                        div()
+                            .id("welcome-search")
+                            .track_focus(&self.search_focus)
+                            .tab_index(0)
+                            .cursor(CursorStyle::IBeam)
+                            .flex()
+                            .h(px(48.0))
+                            .items_center()
+                            .gap_3()
+                            .px(px(14.0))
+                            .rounded_md()
+                            .border_1()
+                            .border_color(if focused {
+                                rgb(0x9ece6a)
+                            } else {
+                                rgb(0x252c3a)
+                            })
+                            .bg(rgb(0x151a24))
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                window.focus(&this.search_focus, cx);
+                            }))
+                            .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| {
+                                match event.keystroke.key.as_str() {
+                                    "backspace" | "Backspace" => {
+                                        this.search_query.pop();
+                                    }
+                                    "escape" | "Escape" => this.search_query.clear(),
+                                    _ => {
+                                        if let Some(text) = &event.keystroke.key_char
+                                            && text.chars().all(|character| !character.is_control())
+                                        {
+                                            this.search_query.push_str(text);
+                                        }
+                                    }
+                                }
+                                cx.notify();
+                            }))
+                            .child(div().text_color(rgb(0x9ece6a)).text_lg().child("/"))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .text_color(rgb(search_color))
+                                    .text_sm()
+                                    .child(search_display),
+                            )
+                            .child(
+                                div()
+                                    .rounded_sm()
+                                    .bg(rgb(0x202838))
+                                    .px(px(7.0))
+                                    .py(px(4.0))
+                                    .text_color(rgb(0x8993a7))
+                                    .text_xs()
+                                    .child("ESC to clear"),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .child(
+                                div()
+                                    .text_color(rgb(0xc8d3f5))
+                                    .text_xs()
+                                    .child("C / C++ FILES"),
+                            )
+                            .child(
+                                div()
+                                    .text_color(rgb(0x68758f))
+                                    .text_xs()
+                                    .child(format!("{result_count} of {total_count} files")),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .id("welcome-results-scroll")
+                            .flex()
+                            .flex_col()
+                            .gap_2()
+                            .max_h(px(420.0))
+                            .overflow_y_scroll()
+                            .children(result_rows),
+                    )
+                    .child(
+                        div()
+                            .text_color(rgb(0x596275))
+                            .text_xs()
+                            .child("Click a file to open it. Search matches characters in order."),
+                    ),
+            )
+    }
 }
 
 impl Render for Workbench {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let file_rows = match &self.project {
             Some(project) if project.source_files().is_empty() => vec![
                 div()
@@ -230,6 +498,7 @@ impl Render for Workbench {
                     .bg(rgb(0x151a24))
                     .child(
                         div()
+                            .id("home-link")
                             .flex()
                             .items_center()
                             .gap_3()
@@ -251,7 +520,12 @@ impl Render for Workbench {
                                     .text_color(rgb(0x68758f))
                                     .text_xs()
                                     .child("GPUI desktop starter"),
-                            ),
+                            )
+                            .cursor_pointer()
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.show_welcome = true;
+                                cx.notify();
+                            })),
                     )
                     .child(
                         div()
@@ -280,7 +554,9 @@ impl Render for Workbench {
                             ),
                     ),
             )
-            .child(
+            .child(if self.show_welcome {
+                self.render_welcome(window, cx, &project_name)
+            } else {
                 div()
                     .flex()
                     .flex_1()
@@ -488,8 +764,8 @@ impl Render for Workbench {
                                     .text_xs()
                                     .child("FFI        src/main.rs"),
                             ),
-                    ),
-            )
+                    )
+            })
             .child(
                 div()
                     .flex()
@@ -517,7 +793,6 @@ fn main() {
             .nth(1)
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")));
-        let workbench = Workbench::new(project_root, c_result);
         let bounds = Bounds::centered(None, size(px(1440.0), px(900.0)), cx);
 
         cx.open_window(
@@ -525,7 +800,7 @@ fn main() {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 ..Default::default()
             },
-            move |_, cx| cx.new(|_| workbench),
+            move |_, cx| cx.new(move |cx| Workbench::new(project_root, c_result, cx)),
         )
         .detach_and_log_err(cx);
         cx.activate(true);

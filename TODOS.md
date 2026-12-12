@@ -1,18 +1,22 @@
 # CForge roadmap
 
-This roadmap describes the intended evolution from the current static workbench prototype into a practical C-first desktop development environment. Items are grouped by dependency and intended implementation order.
+This roadmap describes the intended evolution from the current C-first desktop prototype into a practical native development environment. Items are grouped by dependency and intended implementation order.
 
 ## 1. Make the workbench project-aware
 
 - [x] Accept an optional project directory as the first command-line argument; default to the starter project and show project-open errors in the workbench.
 - [ ] Add an in-app directory picker and a recent-projects list.
 - [x] Discover C/C++ source and header files recursively, skip common generated directories, and show project-relative paths.
+- [x] Add a welcome/list demo with fuzzy-ranked file search; selecting a result opens it in the read-only editor.
+- [x] Add case-insensitive, ordered-character fuzzy matching with ranking tests.
 - [ ] Render discovered paths as an expandable directory tree with C/header-focused filtering.
 - [x] Replace `include_str!` source display with file-backed, selectable read-only tabs.
 - [ ] Close tabs, handle duplicate basenames clearly, and preserve the active tab when the file list changes.
 - [ ] Support selecting, editing, creating, and saving C source and header files.
 - [ ] Track dirty buffers and confirm before closing a tab or project with unsaved changes.
 - [ ] Add C syntax highlighting and preserve whitespace, indentation, and line numbers.
+- [ ] Add arrow-key result navigation, Enter-to-open, and a clear-query affordance to the welcome search.
+- [ ] Replace the demo search field with a complete text input supporting caret movement, selection, and accessible labeling.
 - [ ] Add keyboard navigation, focus handling, and a command palette for common project and editor actions.
 
 ## 2. Add real native build workflows
@@ -49,6 +53,7 @@ This roadmap describes the intended evolution from the current static workbench 
 - [ ] Add clear loading, empty, error, and recovery states for project, file, build, and language-tool operations.
 - [ ] Add keyboard accessibility, focus behavior, and layouts that adapt to smaller windows.
 - [x] Add unit tests for C-source discovery/filtering and the Rust-to-C FFI call.
+- [x] Add unit tests for fuzzy matching, case folding, ordering, and match ranking.
 - [ ] Add tests for file operations, build configuration, process handling, and diagnostics parsing.
 - [ ] Add CI checks for formatting, tests, and supported operating systems; document platform-specific GPUI and C compiler prerequisites.
 - [ ] Add packaging and release instructions for supported desktop platforms.

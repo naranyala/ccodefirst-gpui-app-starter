@@ -7,8 +7,10 @@ CForge is a Rust desktop application starter built with [GPUI](https://github.co
 ## What works today
 
 - GPUI desktop window with a C-oriented workbench layout.
+- Welcome screen with a searchable, ranked list of C/C++ source and header files.
 - Recursive C/C++ source and header discovery, with generated directories excluded.
-- Selectable read-only tabs that load source from the active project.
+- Fuzzy search matches characters in order, ignores case, and ranks closer/prefix matches higher.
+- Selectable read-only tabs that load source from the active project; click the CForge header to return to Welcome.
 - Optional project-directory argument; project-open and file-read errors are shown in the workbench.
 - Native C header and implementation under `native/`.
 - `build.rs` compiles the C source into a static library using the [`cc`](https://crates.io/crates/cc) crate.
@@ -33,7 +35,7 @@ Open another project by passing its directory:
 cargo run -- /path/to/c-project
 ```
 
-The app scans the selected directory recursively for `.c`, `.h`, `.cc`, `.hh`, `.cpp`, and `.hpp` files. `.git`, `build`, `node_modules`, and `target` directories are excluded. The default project is the starter repository containing the app.
+The app scans the selected directory recursively for `.c`, `.h`, `.cc`, `.hh`, `.cpp`, and `.hpp` files. `.git`, `build`, `node_modules`, and `target` directories are excluded. The default project is the starter repository containing the app. On the Welcome screen, click the search field and type to filter; press Backspace to edit the query or Escape to clear it.
 
 Run the integration test and formatting check:
 
